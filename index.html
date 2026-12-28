@@ -279,6 +279,13 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;ba
 .ctc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ctc-card{padding:9px;border-radius:11px;border:1px solid var(--line);background:#0d1e25;font-size:11.2px;line-height:1.35;text-align:left}
 .ctc-card.sel{border-color:var(--amber);background:rgba(244,192,120,.16)}
+.ctc-stage{position:relative}
+.ctc-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+.ctc-card{position:relative;z-index:2}
+.ctc-lock{padding:16px 14px;border-radius:14px;border:1px dashed rgba(244,192,120,.38);background:rgba(7,19,24,.55);text-align:center}
+.ctc-lock b{display:block;font-size:12.5px;color:var(--amber);margin-bottom:4px}
+.ctc-lock p{font-size:11.3px;color:#9bb6c2;margin:0;line-height:1.45}
+.ctc-card.decoy-done{opacity:.42;text-decoration:line-through;cursor:default;pointer-events:none;border-color:rgba(255,255,255,.1)}
 .ctc-card.ok{border-color:var(--green);background:rgba(52,199,123,.14);color:#9bf0c0;pointer-events:none}
 .ded-card{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(52,199,123,.1);border:1px solid rgba(52,199,123,.32);font-size:11.8px;line-height:1.42;color:#d6f9e5}
 
@@ -395,7 +402,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;ba
     <p class="intro-sub">Lima episode konspirasi berlapis: perusahaan cangkang, pembukuan ganda, kambing hitam, kartu akses kloning, dan kasus lama. Adaptif HP (potret) &amp; PC (landscape 3 kolom).</p>
     <div class="load-wrap"><div class="load-bar" id="load-bar"></div></div>
     <div class="load-txt" id="load-txt">Menyiapkan arsip rahasia…</div>
-    <button type="button" class="btn-main" id="btn-start" disabled>Mulai Investigasi</button>
+    <button type="button" class="btn-main" id="btn-start" disabled>Mulai Investigasi</button><button type="button" class="btn-ghost" id="btn-newgame" style="display:none;width:100%;margin-top:8px">Mulai Baru (New Game)</button>
   </div>
 </div>
 
@@ -661,7 +668,7 @@ function getMissions(){
     {t:"Telusuri Pesan & Momen",d:"Buka grup Studio Mapo Lantai 2 dan cek feed Momen.",ok:()=>S.visited.group && S.visited.sosmed},
     {t:"Buka Album Tersembunyi",d:"Cocokkan tanggal perayaan studio untuk membuka brankas foto.",ok:()=>S.album},
     {t:"Jawab Panggilan & Catatan",d:"Angkat panggilan di HP In-ah lalu buka Catatan Pribadi Min-jae.",ok:()=>S.callsDone.yuna && S.note},
-    {t:"Tuntaskan Deduksi EP 1",d:"Sambungkan 3 pasangan bukti di Papan lalu buka tab Keputusan.",ok:()=>["p1_ac","p1_sig","p1_soyeon"].every(x=>S.linked.includes(x))}
+    {t:"Sambungkan Petunjuk EP 1",d:"Sambungkan 3 pasangan bukti di Papan lalu buka tab Keputusan.",ok:()=>["p1_ac","p1_sig","p1_soyeon"].every(x=>S.linked.includes(x))}
   ];
   if(S.ep===2) return [
     {t:"Periksa TKP Gang Belakang",d:"Temukan minimal 2 bukti baru di lokasi Episode 2 pada tab TKP.",ok:()=>["t2_alley","t2_trash","t2_cam","t2_receipt"].filter(k=>S.tkpFound[k]).length>=2},
@@ -669,7 +676,7 @@ function getMissions(){
     {t:"Saksikan Grup Chat Pecah",d:"Kembali ke grup Studio Mapo Lantai 2 di HP Min-jae.",ok:()=>S.kicked},
     {t:"Buka Draf Surel Terenkripsi",d:"Gunakan jam pesan terhapus untuk membuka Surel 21:49.",ok:()=>S.mail},
     {t:"Buka Arsip Foto Kedua",d:"Cek tanggal malam kejadian (format DDMM) untuk membuka brankas CCTV.",ok:()=>S.archive2},
-    {t:"Tuntaskan Deduksi EP 2",d:"Sambungkan 3 pasang bukti Lingkaran Dalam di tab Papan.",ok:()=>["p2_vn","p2_nova","p2_lens"].every(x=>S.linked.includes(x))}
+    {t:"Sambungkan Petunjuk EP 2",d:"Sambungkan 3 pasang bukti Lingkaran Dalam di tab Papan.",ok:()=>["p2_vn","p2_nova","p2_lens"].every(x=>S.linked.includes(x))}
   ];
   if(S.ep===3) return [
     {t:"Periksa Bagan Perusahaan Cangkang",d:"Temukan minimal 2 titik anomali di tab TKP Episode 3.",ok:()=>["t3_env","t3_audit","t3_key","t3_report"].filter(k=>S.tkpFound[k]).length>=2},
@@ -677,7 +684,7 @@ function getMissions(){
     {t:"Buka Arsip 22:08",d:"Pecahkan arsip terkunci di Catatan HP Min-jae.",ok:()=>S.vault},
     {t:"Buka Log Server 09:00",d:"Buka surel log audit menggunakan waktu tenggat laporan pagi.",ok:()=>S.serverLog},
     {t:"Buka Buku Kas Merah",d:"Temukan angka dilingkari merah di foto pembukuan ganda untuk membuka brankas kas.",ok:()=>S.ledgerLock},
-    {t:"Tuntaskan Deduksi EP 3",d:"Sambungkan 3 pasang bukti Kambing Hitam di tab Papan.",ok:()=>["p3_shell","p3_ledger","p3_fallguy"].every(x=>S.linked.includes(x))}
+    {t:"Sambungkan Petunjuk EP 3",d:"Sambungkan 3 pasang bukti Kambing Hitam di tab Papan.",ok:()=>["p3_shell","p3_ledger","p3_fallguy"].every(x=>S.linked.includes(x))}
   ];
   if(S.ep===4) return [
     {t:"Periksa Bukti Kartu Kloning",d:"Temukan minimal 2 kejanggalan akses di tab TKP Episode 4.",ok:()=>["t4_card","t4_clone","t4_old","t4_stamp"].filter(k=>S.tkpFound[k]).length>=2},
@@ -685,7 +692,7 @@ function getMissions(){
     {t:"Konfrontasi Inspektur Han",d:"Buka kembali pesan Inspektur Han di HP In-ah soal berkas lama.",ok:()=>!!S.inahReplies.han2},
     {t:"Buka Brankas Gate 4",d:"Gabungkan jam anomali dan nomor pintu gerbang untuk membuka arsip akses.",ok:()=>S.gateLock},
     {t:"Jawab Panggilan Whistleblower",d:"Angkat panggilan terbaru di HP In-ah → Telepon.",ok:()=>!!S.callsDone.doyun},
-    {t:"Tuntaskan Deduksi EP 4",d:"Sambungkan 3 pasang bukti Kasus Lama di tab Papan.",ok:()=>["p4_rfid","p4_oldcase","p4_whistle"].every(x=>S.linked.includes(x))}
+    {t:"Sambungkan Petunjuk EP 4",d:"Sambungkan 3 pasang bukti Kasus Lama di tab Papan.",ok:()=>["p4_rfid","p4_oldcase","p4_whistle"].every(x=>S.linked.includes(x))}
   ];
   return [
     {t:"Periksa Berkas Lama V.K.",d:"Temukan minimal 2 petunjuk terakhir di tab TKP Episode 5.",ok:()=>["t5_vk","t5_trust","t5_memo","t5_loop"].filter(k=>S.tkpFound[k]).length>=2},
@@ -1180,6 +1187,33 @@ function renderTkp(){
   scr.querySelectorAll("[data-hs]").forEach(b=>b.addEventListener("click",()=>{const s=spots.find(x=>x.id===b.dataset.hs);S.tkpFound[s.id]=true;sfxOk();save();renderTkp();syncMissions(false);openModal(`<h3>${s.t}</h3><p>${s.d}</p><button type="button" class="btn-main" onclick="document.getElementById('modal-bg').classList.remove('open')">Simpan</button>`);}));
 }
 
+
+function drawCtcLines(){
+  const stage=document.getElementById("ctc-stage"), svg=document.getElementById("ctc-lines");
+  if(!stage||!svg) return;
+  const sr=stage.getBoundingClientRect();
+  if(!sr.width||!sr.height) return;
+  svg.setAttribute("viewBox",`0 0 ${sr.width} ${sr.height}`);
+  const pairColors=["#5ce0a8","#f4c078","#6ec5ff"];
+  const pairs=DEDS[S.ep]||[];
+  let out="";
+  pairs.filter(p=>S.linked.includes(p.id)).forEach((p,idx)=>{
+    const els=[...stage.querySelectorAll(`[data-p="${p.id}"]`)];
+    if(els.length!==2) return;
+    const r1=els[0].getBoundingClientRect(), r2=els[1].getBoundingClientRect();
+    const x1=r1.left-sr.left+r1.width/2, y1=r1.top-sr.top+r1.height/2;
+    const x2=r2.left-sr.left+r2.width/2, y2=r2.top-sr.top+r2.height/2;
+    const mx=(x1+x2)/2, my=(y1+y2)/2;
+    const col=pairColors[idx%pairColors.length];
+    const cx=mx+(y2-y1)*0.12, cy=my-(x2-x1)*0.12;
+    out+=`<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" opacity="0.88" filter="drop-shadow(0 0 4px ${col})"/>`;
+    out+=`<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="4.5" fill="${col}"/>`;
+    out+=`<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="4.5" fill="${col}"/>`;
+  });
+  svg.innerHTML=out;
+}
+window.addEventListener("resize",()=>requestAnimationFrame(drawCtcLines));
+
 function renderBoard(){
   const scr=document.getElementById("screen-board");
   const revealVK=S.ep>=5||S.ended, revealShell=S.ep>=3, revealOld=S.ep>=4;
@@ -1210,8 +1244,10 @@ function renderBoard(){
       <line x1="50" y1="165" x2="150" y2="55" stroke="rgba(255,255,255,.35)" stroke-width="1.5" stroke-dasharray="${revealShell?'0':'4 4'}"/>
       <line x1="250" y1="165" x2="150" y2="55" stroke="rgba(255,255,255,.35)" stroke-width="1.5" stroke-dasharray="${revealShell?'0':'4 4'}"/></svg>
       <div class="pol-grid">${cards.map(c=>`<div class="pol ${c.m?'myst':''}" style="--rot:${c.r}"><div class="pimg">${c.i?`<img src="${ASSETS[c.i]}" alt="${c.t}"/>`:'?'}</div><b>${c.t}</b><small>${c.s}</small></div>`).join("")}</div></div>
-    <div class="ctc-box"><h3>Sambungkan Petunjuk • EP ${S.ep}</h3><p>Pasangkan 2 bukti yang saling berhubungan.</p><div class="ctc-grid">${items.map(it=>`<button type="button" class="ctc-card ${S.linked.includes(it.pid)?'ok':ctcSel&&ctcSel.id===it.id?'sel':''}" data-c="${it.id}" data-p="${it.pid}">${it.t}</button>`).join("")}</div>${pairs.filter(p=>S.linked.includes(p.id)).map(p=>`<div class="ded-card">✓ ${p.res}</div>`).join("")}</div>`;
-  scr.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.c,p=b.dataset.p;if(S.linked.includes(p))return;if(!ctcSel){ctcSel={id,p};sfxClick();renderBoard();return;}if(ctcSel.id===id){ctcSel=null;renderBoard();return;}if(ctcSel.p===p){S.linked.push(p);ctcSel=null;sfxOk();save();showToast("Deduksi baru terbuka!");renderBoard();syncMissions(false);}else{const isRh=id.startsWith("rh")||ctcSel.id.startsWith("rh");ctcSel=null;sfxErr();showToast(isRh?"Salah satu kartu ini pengecoh (red herring). Fokus pada anomali utama!":"Belum cocok — waktu atau sumber kedua bukti ini belum saling terkait.");renderBoard();}}));
+    <div class="ctc-box"><h3>Sambungkan Petunjuk • EP ${S.ep}</h3><p>Temukan 3 pasangan bukti yang berhubungan (2 kartu sisa hanya pengecoh).</p><div class="ctc-grid">${items.map(it=>{const allDone=pairs.every(p=>S.linked.includes(p.id));const isOk=S.linked.includes(it.pid);const cls=isOk?'ok':allDone?'decoy-done':(ctcSel&&ctcSel.id===it.id?'sel':'');return `<button type="button" class="ctc-card ${cls}" data-c="${it.id}" data-p="${it.pid}" ${allDone&&!isOk?'disabled':''}>${it.t}</button>`;}).join("")}</div>${pairs.every(p=>S.linked.includes(p.id))?`<div style="margin:10px 0 6px;padding:10px 12px;border-radius:12px;background:rgba(126,232,157,.12);border:1px solid rgba(126,232,157,.45);text-align:center"><div style="font-size:12px;font-weight:800;color:#7ee89d;margin-bottom:3px">✓ Semua 3 pasangan ditemukan!</div><div style="font-size:11px;color:#b8d7c6;margin-bottom:8px">2 kartu tersisa hanyalah pengecoh.</div><button type="button" class="btn-main" id="btn-ctc-next" style="margin-top:0;padding:9px 14px;font-size:12px">${S.ep<5?`Lanjut ke Keputusan (EP ${S.ep+1}) →`:`Buka Tab Keputusan Akhir →`}</button></div>`:""}${pairs.filter(p=>S.linked.includes(p.id)).map(p=>`<div class="ded-card">✓ ${p.res}</div>`).join("")}</div>`;
+  requestAnimationFrame(drawCtcLines);
+  const ctcNext=document.getElementById("btn-ctc-next");if(ctcNext)ctcNext.addEventListener("click",()=>{sfxClick();switchTab("verdict");});
+  scr.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.c,p=b.dataset.p;if(S.linked.includes(p))return;if(!ctcSel){ctcSel={id,p};sfxClick();renderBoard();return;}if(ctcSel.id===id){ctcSel=null;renderBoard();return;}if(ctcSel.p===p){S.linked.push(p);ctcSel=null;sfxOk();save();showToast("Petunjuk berhasil disambungkan!");renderBoard();syncMissions(false);}else{const isRh=id.startsWith("rh")||ctcSel.id.startsWith("rh");ctcSel=null;sfxErr();showToast(isRh?"Salah satu kartu ini pengecoh (red herring). Fokus pada anomali utama!":"Belum cocok — waktu atau sumber kedua bukti ini belum saling terkait.");renderBoard();}}));
 }
 
 function renderVerdict(){
@@ -1242,7 +1278,7 @@ function renderVerdict(){
   }
 
   const ok=["p5_chain","p5_insider","p5_origin"].every(x=>S.linked.includes(x));
-  scr.innerHTML=`<div class="scr-h"><h2>Putusan Tiga Lapis • Episode 5</h2><p>Bongkar seluruh lapisan konspirasi dari eksekutor hingga dalang tertinggi.</p></div>${!ok?`<div class="ver-card"><b>🔒 Belum Siap</b><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Sambungkan seluruh 3 pasang bukti akhir di tab <b>Papan</b> terlebih dahulu.</p></div>`:S.ended?`<div class="ver-card" style="border-color:var(--green)"><h3 style="margin:0 0 6px;color:#7ee89d">✓ KONSPIRASI 5 EPISODE TERBONGKAR</h3><p style="font-size:12.8px;line-height:1.55;margin:0 0 12px"><b>Park Ji-hoon</b> bertindak sebagai eksekutor fisik di bawah tekanan utang, <b>Inspektur Han</b> menjadi orang dalam yang mengubur berkas lama dan menekan tenggat 09:00, sementara <b>V.K. (Apex Offshore)</b> adalah arsitek utama jaringan perusahaan cangkang dan pembukuan ganda yang selama ini bersembunyi di balik layar. Kebenaran untuk Han Min-jae dan auditor Doyun akhirnya terbuka.</p><button type="button" class="btn-main" id="btn-rp">Main Lagi dari Awal</button></div>`:`
+  scr.innerHTML=`<div class="scr-h"><h2>Putusan Tiga Lapis • Episode 5</h2><p>Bongkar seluruh lapisan konspirasi dari eksekutor hingga dalang tertinggi.</p></div>${!ok?`<div class="ver-card"><b>🔒 Belum Siap</b><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Sambungkan seluruh 3 pasang bukti akhir di tab <b>Papan</b> terlebih dahulu.</p></div>`:S.ended?`<div class="ver-card" style="border-color:var(--green)"><h3 style="margin:0 0 6px;color:#7ee89d">✓ KONSPIRASI 5 EPISODE TERBONGKAR</h3><p style="font-size:12.8px;line-height:1.55;margin:0 0 12px"><b>Park Ji-hoon</b> bertindak sebagai eksekutor fisik di bawah tekanan utang, <b>Inspektur Han</b> menjadi orang dalam yang mengubur berkas lama dan menekan tenggat 09:00, sementara <b>V.K. (Apex Offshore)</b> adalah arsitek utama jaringan perusahaan cangkang dan pembukuan ganda yang selama ini bersembunyi di balik layar. Kebenaran untuk Han Min-jae dan auditor Doyun akhirnya terbuka.</p><div style="margin:14px 0 12px;padding:12px 14px;border-radius:14px;background:rgba(244,192,120,.08);border:1px solid rgba(244,192,120,.38);text-align:center"><div style="font-size:12.5px;font-weight:800;color:var(--amber);margin-bottom:5px">Terima Kasih Sudah Bermain</div><div style="font-size:11.4px;color:#c2d7df;line-height:1.5;margin-bottom:10px">Nantikan kasus selanjutnya ya! Jika kamu menikmati cerita ini dan ingin ikut mendukung pembuatan episode berikutnya, dukungan kecil seikhlasnya sangat berarti—tanpa paksaan sama sekali.</div><button type="button" class="btn-main" id="btn-end-coffee" style="background:linear-gradient(135deg,#f4c078,#d99a4a);color:#091518;margin-top:0">☕ Traktir Kopi Seikhlasnya</button></div><button type="button" class="btn-main" id="btn-rp">Main Lagi dari Awal</button></div>`:`
     <div class="ver-card"><b style="color:var(--amber);display:block;margin-bottom:8px">1. Eksekutor Fisik / Kambing Hitam Tertekan</b>${[["jihoon","Park Ji-hoon"],["soyeon","Choi So-yeon"],["yuna","Han Yuna"]].map(([id,n])=>`<button type="button" class="sus-opt ${S.pickPhys===id?'sel':''}" data-ph="${id}">${id==='yuna'?`<div class="sini" style="background:#7d4261">YN</div>`:`<img src="${ASSETS[id]}"/>`}<b>${n}</b></button>`).join("")}</div>
     <div class="ver-card"><b style="color:var(--amber);display:block;margin-bottom:8px">2. Orang Dalam Penekan Berkas Lama</b>${[["han","Inspektur Han"],["taeyang","Kang Tae-yang"],["doyun","Doyun (Auditor)"]].map(([id,n])=>`<button type="button" class="sus-opt ${S.pickInsider===id?'sel':''}" data-in="${id}"><div class="sini">${id==='han'?'IH':id==='doyun'?'DY':'TY'}</div><b>${n}</b></button>`).join("")}</div>
     <div class="ver-card"><b style="color:var(--amber);display:block;margin-bottom:8px">3. Dalang Jaringan Perusahaan Cangkang</b>${[["vk","V.K. (Apex Offshore)"],["soyeon","Choi So-yeon"],["jihoon","Park Ji-hoon"]].map(([id,n])=>`<button type="button" class="sus-opt ${S.pickMaster===id?'sel':''}" data-ms="${id}"><div class="sini">${id==='vk'?'VK':id==='soyeon'?'SY':'JH'}</div><b>${n}</b></button>`).join("")}</div>
@@ -1251,6 +1287,7 @@ function renderVerdict(){
   scr.querySelectorAll("[data-in]").forEach(b=>b.addEventListener("click",()=>{sfxClick();S.pickInsider=b.dataset.in;renderVerdict();}));
   scr.querySelectorAll("[data-ms]").forEach(b=>b.addEventListener("click",()=>{sfxClick();S.pickMaster=b.dataset.ms;renderVerdict();}));
   const bf=document.getElementById("btn-fin"); if(bf) bf.addEventListener("click",()=>{if(!S.pickPhys||!S.pickInsider||!S.pickMaster)return showToast("Lengkapi ketiga lapisan putusan.");if(S.pickPhys==="jihoon"&&S.pickInsider==="han"&&S.pickMaster==="vk"){S.ended=true;S.epDone[5]=true;sfxOk();save();renderVerdict();syncMissions(false);}else{sfxErr();openModal(`<h3>Kombinasi Belum Tepat</h3><p>Minimal satu lapisan belum cocok dengan bukti Buku Kas Merah, Kartu Kloning Gate 4, dan Berkas Kasus Lama V.K. Tinjau ulang Papan Konspirasi.</p><button type="button" class="btn-main" onclick="document.getElementById('modal-bg').classList.remove('open')">Tinjau Ulang</button>`);}});
+  const cf=document.getElementById("btn-end-coffee"); if(cf) cf.addEventListener("click",()=>{openAbout();});
   const rp=document.getElementById("btn-rp"); if(rp) rp.addEventListener("click",()=>{localStorage.removeItem(STORE_KEY);location.reload();});
 }
 
@@ -1341,6 +1378,74 @@ function makeDynamicQris(amount){
 
 let coffeeStep = "input"; // "input" | "qr"
 let coffeeAmt = "";
+
+function encodeSaveCode(){
+  try{
+    const raw = JSON.stringify(S);
+    return "SEO1:" + btoa(unescape(encodeURIComponent(raw)));
+  }catch(e){ return ""; }
+}
+function openSaveExport(){
+  const code = encodeSaveCode();
+  if(!code){ sfxErr(); return showToast("Gagal membuat kode save."); }
+  const tryCopy = navigator.clipboard && navigator.clipboard.writeText
+    ? navigator.clipboard.writeText(code).then(()=>true).catch(()=>false)
+    : Promise.resolve(false);
+  tryCopy.then((ok)=>{
+    if(ok) sfxOk();
+    openModal(`
+      <h3>📋 Kode Save Progress</h3>
+      <p style="font-size:11.5px;color:#b2cad4;line-height:1.45">${ok?"Kode sudah otomatis disalin! Simpan di catatan atau WhatsApp.":"Tekan dan salin kode di bawah ini, lalu simpan di catatan atau WhatsApp."}</p>
+      <textarea readonly id="save-code-out" style="width:100%;height:96px;background:#071318;border:1px solid rgba(244,192,120,.4);border-radius:10px;color:#d6e9f0;font-size:10.5px;padding:8px;box-sizing:border-box;font-family:monospace;resize:none">${code}</textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px">
+        <button type="button" class="btn-main" id="btn-copy-code-again" style="margin-top:0">Salin Lagi</button>
+        <button type="button" class="btn-ghost" onclick="openAbout()">Kembali</button>
+      </div>
+    `);
+    const ta = document.getElementById("save-code-out");
+    if(ta){ ta.focus(); ta.select(); }
+    const btn = document.getElementById("btn-copy-code-again");
+    if(btn) btn.addEventListener("click",()=>{
+      if(ta){ ta.select(); }
+      if(navigator.clipboard) navigator.clipboard.writeText(code).catch(()=>{});
+      sfxOk(); showToast("Kode save disalin!");
+    });
+  });
+}
+function openSaveImport(){
+  openModal(`
+    <h3>📥 Pulihkan Progress</h3>
+    <p style="font-size:11.5px;color:#b2cad4;line-height:1.45">Tempel kode save yang diawali <b>SEO1:</b> dari perangkat lamamu.</p>
+    <textarea id="save-code-in" placeholder="Tempel kode SEO1:... di sini" style="width:100%;height:96px;background:#071318;border:1px solid rgba(92,224,168,.4);border-radius:10px;color:#fff;font-size:10.5px;padding:8px;box-sizing:border-box;font-family:monospace;resize:none"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px">
+      <button type="button" class="btn-main" id="btn-do-restore" style="margin-top:0">Pulihkan</button>
+      <button type="button" class="btn-ghost" onclick="openAbout()">Batal</button>
+    </div>
+  `);
+  const btn = document.getElementById("btn-do-restore");
+  if(btn) btn.addEventListener("click",()=>{
+    const val = (document.getElementById("save-code-in").value || "").trim();
+    if(!val.startsWith("SEO1:")){ sfxErr(); return showToast("Kode harus diawali SEO1:"); }
+    try{
+      const jsonStr = decodeURIComponent(escape(atob(val.slice(5).trim())));
+      const parsed = JSON.parse(jsonStr);
+      if(!parsed || typeof parsed !== "object" || typeof parsed.ep !== "number") throw new Error("bad");
+      const base = defState();
+      S = {...base, ...parsed, phones:{...base.phones, ...(parsed.phones||{})}};
+      ctcSel = null;
+      save();
+      sfxOk();
+      document.getElementById("modal-bg").classList.remove("open");
+      renderAll();
+      syncMissions(false);
+      showToast(`Progress dipulihkan! (EP ${S.ep})`);
+    }catch(e){
+      sfxErr();
+      showToast("Kode save tidak valid atau rusak.");
+    }
+  });
+}
+
 function openAbout(){
   sfxClick();
   const amtNum = Math.max(0, Math.floor(Number(coffeeAmt) || 0));
@@ -1392,12 +1497,24 @@ function openAbout(){
     `}
 
     <div class="ab-card" style="padding:10px 12px">
+      <b style="font-size:11.8px;color:#fff;display:block;margin-bottom:3px">💾 Backup Progress (Tanpa Login)</b>
+      <span style="font-size:11px;color:#8da8b4;display:block;margin-bottom:8px;line-height:1.4">Progres otomatis tersimpan di HP ini. Kalau mau pindah HP atau browser, salin kode save di bawah.</span>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+        <button type="button" class="btn-ghost" id="btn-save-export">📋 Salin Kode</button>
+        <button type="button" class="btn-ghost" id="btn-save-import">📥 Pulihkan</button>
+      </div>
+    </div>
+    <div class="ab-card" style="padding:10px 12px">
       <b style="font-size:11.8px;color:#fff;display:block">Detektif Seo In-ah • Edisi 5 Episode</b>
-      <span style="font-size:11px;color:#8da8b4">Seluruh karakter, studio, dan kasus bersifat fiktif. Progres tersimpan otomatis di perangkatmu.</span>
+      <span style="font-size:11px;color:#8da8b4">Seluruh karakter, studio, dan kasus bersifat fiktif.</span>
     </div>
     <button type="button" class="btn-ghost" style="width:100%" onclick="document.getElementById('modal-bg').classList.remove('open')">Tutup</button>
   `);
 
+  const btnSE = document.getElementById("btn-save-export");
+  if(btnSE) btnSE.addEventListener("click",()=>{ sfxClick(); openSaveExport(); });
+  const btnSI = document.getElementById("btn-save-import");
+  if(btnSI) btnSI.addEventListener("click",()=>{ sfxClick(); openSaveImport(); });
   if(coffeeStep === "input"){
     const inp = document.getElementById("coffee-amt");
     document.querySelectorAll("[data-qamt]").forEach(b=>b.addEventListener("click",()=>{
@@ -1442,9 +1559,9 @@ window.addEventListener("resize",()=>{
 });
 
 document.getElementById("img-intro-bg").src=ASSETS.cover||"";
-let pct=0; const lt=setInterval(()=>{pct+=16;document.getElementById("load-bar").style.width=Math.min(100,pct)+"%";if(pct>=100){clearInterval(lt);document.getElementById("load-txt").textContent="Berkas 5 episode siap dibuka.";document.getElementById("btn-start").disabled=false;}},200);
+let pct=0; const lt=setInterval(()=>{pct+=16;document.getElementById("load-bar").style.width=Math.min(100,pct)+"%";if(pct>=100){clearInterval(lt);const hasSave=(()=>{try{const r=localStorage.getItem(STORE_KEY);if(!r)return false;const p=JSON.parse(r);return !!(p&&p.ep);}catch(e){return false;}})();document.getElementById("load-txt").textContent=hasSave?`Progres tersimpan ditemukan (EP ${S.ep}).`:"Berkas 5 episode siap dibuka.";const bSt=document.getElementById("btn-start"), bNg=document.getElementById("btn-newgame");bSt.disabled=false;if(hasSave){bSt.textContent=`Lanjutkan (EP ${S.ep})`;bSt.dataset.mode="continue";bNg.style.display="block";}else{bSt.textContent="Mulai Investigasi";bSt.dataset.mode="new";bNg.style.display="none";}}},200);
 function showPro(){const p=PROLOG[plIdx];document.getElementById("img-prolog-bg").src=ASSETS[p.i]||ASSETS.cover;document.getElementById("pl-who").textContent=p.w;document.getElementById("pl-text").textContent=p.t;if(p.v)playVoice(p.v,p.t);}
-document.getElementById("btn-start").addEventListener("click",()=>{ensureCtx();sfxOk();document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.add("show");plIdx=0;showPro();});
+function enterGameDirect(){document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.remove("show");document.getElementById("app").classList.add("show");save();renderAll();syncMissions(false);checkIncomingRings();}document.getElementById("btn-start").addEventListener("click",()=>{ensureCtx();sfxOk();if(document.getElementById("btn-start").dataset.mode==="continue"){enterGameDirect();return;}document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.add("show");plIdx=0;showPro();});document.getElementById("btn-newgame").addEventListener("click",()=>{ensureCtx();sfxClick();openModal(`<h3>Mulai Baru (New Game)?</h3><p style="font-size:12px;color:#b8cfd8;line-height:1.5">Progres tersimpan di <b>EP ${S.ep}</b> akan dihapus dan cerita dimulai ulang dari prolog.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button type="button" class="btn-main" id="btn-confirm-ng" style="margin-top:0">Ya, Mulai Baru</button><button type="button" class="btn-ghost" onclick="document.getElementById('modal-bg').classList.remove('open')">Batal</button></div>`);document.getElementById("btn-confirm-ng").addEventListener("click",()=>{localStorage.removeItem(STORE_KEY);S=defState();ctcSel=null;document.getElementById("modal-bg").classList.remove("open");sfxOk();document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.add("show");plIdx=0;showPro();});});
 document.getElementById("pl-next").addEventListener("click",()=>{sfxClick();if(++plIdx>=PROLOG.length){document.getElementById("screen-prolog").classList.remove("show");switchTab(isPC()?"tkp":(S.tab||"hp"));syncMissions(true);checkIncomingRings();}else showPro();});
 document.getElementById("pl-skip").addEventListener("click",()=>{sfxClick();document.getElementById("screen-prolog").classList.remove("show");switchTab(isPC()?"tkp":(S.tab||"hp"));syncMissions(true);checkIncomingRings();});
 
