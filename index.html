@@ -389,6 +389,24 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;ba
   .hp-switch{padding-top:24px !important}
 }
 
+
+/* DAY / DATE CINEMATIC SPLASH */
+.day-splash{position:fixed;inset:0;z-index:1150;background:radial-gradient(circle at 50% 42%,rgba(22,52,62,.96),rgba(5,12,16,.98) 72%);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;opacity:0;transition:opacity .45s ease;cursor:pointer}
+.day-splash.show{display:flex}
+.day-splash.vis{opacity:1}
+.day-kicker{font-size:11.5px;font-weight:800;letter-spacing:.26em;text-transform:uppercase;color:var(--amber);margin-bottom:10px}
+.day-date{font-family:Georgia,'Times New Roman',serif;font-size:clamp(28px,7vw,44px);font-weight:700;color:#fff;letter-spacing:.02em;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.day-clock{width:54px;height:54px;margin:0 auto 14px;opacity:.92;filter:drop-shadow(0 0 10px rgba(244,192,120,.38))}
+.day-clock .sec-hand{transform-origin:27px 27px;transition:transform .14s cubic-bezier(.34,1.56,.64,1)}
+.day-cursor{display:inline-block;width:2px;height:.92em;background:var(--amber);margin-left:3px;vertical-align:-.1em;animation:dcBlink .65s steps(1) infinite}
+@keyframes dcBlink{50%{opacity:0}}
+.day-line{width:84px;height:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);margin:14px auto;transform:scaleX(0);transition:transform .7s ease}
+.day-line.on{transform:scaleX(1)}
+.day-title{font-size:14px;color:#b8d1dc;letter-spacing:.03em;max-width:340px;line-height:1.45;min-height:22px}
+.day-splash.vis{animation:dsPulse 6s ease-in-out infinite alternate}
+@keyframes dsPulse{from{box-shadow:inset 0 0 80px rgba(0,0,0,.6)}to{box-shadow:inset 0 0 130px rgba(10,36,44,.9)}}
+.day-hint{position:absolute;bottom:28px;font-size:11px;color:#6f8f9c;letter-spacing:.08em}
+
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -661,12 +679,114 @@ try{
 const save = ()=>{ try{localStorage.setItem(STORE_KEY,JSON.stringify(S));}catch(e){} };
 
 const EP_META = {
-  1:{t:"Malam Hujan di Studio Mapo"},
-  2:{t:"Lingkaran Dalam & Klien Nova"},
-  3:{t:"Kambing Hitam & Buku Merah"},
-  4:{t:"Kartu Kloning & Kasus Lama"},
-  5:{t:"Di Balik Topeng Terakhir"}
+  1:{t:"Malam Hujan di Studio Mapo",day:1,date:"20 November 2026",short:"20 Nov 2026"},
+  2:{t:"Lingkaran Dalam & Klien Nova",day:2,date:"21 November 2026",short:"21 Nov 2026"},
+  3:{t:"Kambing Hitam & Buku Merah",day:3,date:"22 November 2026",short:"22 Nov 2026"},
+  4:{t:"Kartu Kloning & Kasus Lama",day:4,date:"23 November 2026",short:"23 Nov 2026"},
+  5:{t:"Di Balik Topeng Terakhir",day:5,date:"24 November 2026",short:"24 Nov 2026"}
 };
+let _dayT=null,_dayHideT=null,_dayTimers=[],_dayTickI=null;
+function _clearDayAnim(){
+  _dayTimers.forEach(t=>clearTimeout(t));
+  _dayTimers=[];
+  if(_dayTickI){clearInterval(_dayTickI);_dayTickI=null;}
+}
+function _sfxTick(hi){
+  if(muted) return;
+  try{
+    const ctx=ensureCtx(), now=ctx.currentTime;
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type="triangle";
+    o.frequency.setValueAtTime(hi?1240:980, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.026, now+0.004);
+    g.gain.exponentialRampToValueAtTime(0.0005, now+0.048);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(now); o.stop(now+0.055);
+  }catch(e){}
+}
+function _sfxTypeKey(){
+  if(muted) return;
+  try{
+    const ctx=ensureCtx(), now=ctx.currentTime;
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type="square";
+    o.frequency.setValueAtTime(520+Math.random()*240, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.011, now+0.003);
+    g.gain.exponentialRampToValueAtTime(0.0004, now+0.024);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(now); o.stop(now+0.028);
+  }catch(e){}
+}
+function showDaySplash(ep){
+  const m=EP_META[ep]||EP_META[1];
+  const el=document.getElementById("day-splash");
+  if(!el) return;
+  const kEl=document.getElementById("ds-kicker");
+  const dEl=document.getElementById("ds-date");
+  const tEl=document.getElementById("ds-title");
+  const lEl=el.querySelector(".day-line");
+  const secEl=document.getElementById("ds-sec");
+  _clearDayAnim();
+  clearTimeout(_dayT); clearTimeout(_dayHideT);
+  kEl.textContent=`HARI KE-${m.day}`;
+  dEl.innerHTML='<span class="day-cursor"></span>';
+  tEl.textContent="";
+  if(lEl) lEl.classList.remove("on");
+  let deg=0;
+  if(secEl) secEl.style.transform="rotate(0deg)";
+
+  startAmbientBgm();
+  sfxDaySting();
+  el.classList.add("show");
+  requestAnimationFrame(()=>el.classList.add("vis"));
+
+  // Analog clock ticking every 1 second with soft mechanical tick sound
+  let tickHi=true;
+  _dayTickI=setInterval(()=>{
+    deg+=6;
+    if(secEl) secEl.style.transform=`rotate(${deg}deg)`;
+    _sfxTick(tickHi);
+    tickHi=!tickHi;
+  },1000);
+
+  // Typewriter for main date
+  const dateStr=m.date;
+  let di=0;
+  const typeDate=()=>{
+    if(di<=dateStr.length){
+      dEl.innerHTML=dateStr.slice(0,di)+'<span class="day-cursor"></span>';
+      if(di>0 && dateStr[di-1]!==" ") _sfxTypeKey();
+      di++;
+      _dayTimers.push(setTimeout(typeDate, 78));
+    }else{
+      if(lEl) lEl.classList.add("on");
+      // Typewriter for subtitle
+      const subStr=`EP ${ep} • ${m.t}`;
+      let si=0;
+      const typeSub=()=>{
+        if(si<=subStr.length){
+          tEl.textContent=subStr.slice(0,si);
+          if(si>0 && subStr[si-1]!==" ") _sfxTypeKey();
+          si++;
+          _dayTimers.push(setTimeout(typeSub, 44));
+        }
+      };
+      _dayTimers.push(setTimeout(typeSub, 240));
+    }
+  };
+  _dayTimers.push(setTimeout(typeDate, 320));
+
+  const hide=()=>{
+    _clearDayAnim();
+    el.classList.remove("vis");
+    clearTimeout(_dayHideT);
+    _dayHideT=setTimeout(()=>el.classList.remove("show"),460);
+  };
+  el.onclick=hide;
+  _dayT=setTimeout(hide,6200);
+}
 const PROLOG = [
   {w:"Seoul • 19 November • 22:41",i:"cover",t:"Hujan tidak berhenti sejak sore di distrik Mapo. Kepolisian siap menutup kematian Han Min-jae dengan satu kata sederhana: kecelakaan."},
   {w:"Han Yuna",i:"gal_cat",t:"“Kak In-ah… semua orang di studio bilang nggak tahu apa-apa. Tapi malam itu lampu tangga padam dan HP Kakak masih menyala. Tolong, jangan percaya siapa pun dulu.”",v:"yuna_prologue"},
@@ -1012,12 +1132,12 @@ const HINTS = {
 
 function ava(k,ini,bg){return(k&&ASSETS[k])?`<img src="${ASSETS[k]}" alt="${ini}"/>`:`<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${bg||'#1d3b46'};color:#fff;font-weight:800">${ini}</span>`;}
 function renderEpStrip(){
-  document.getElementById("tb-sub").textContent=`EP ${S.ep} • ${EP_META[S.ep].t}`;
-  document.getElementById("pc-sub").textContent=`EP ${S.ep} • ${EP_META[S.ep].t}`;
+  document.getElementById("tb-sub").textContent=`Hari ${EP_META[S.ep].day} (${EP_META[S.ep].short}) • ${EP_META[S.ep].t}`;
+  document.getElementById("pc-sub").textContent=`Hari ${EP_META[S.ep].day} • ${EP_META[S.ep].short}`;
   const chips=[1,2,3,4,5].map(e=>`<button type="button" class="ep-chip ${e===S.ep?'active':e>S.maxEp?'locked':S.epDone[e]?'done':''}" data-ep="${e}">${e>S.maxEp?'🔒 ':S.epDone[e]?'✓ ':''}EP ${e}</button>`).join("");
   document.getElementById("ep-strip").innerHTML=chips;
   document.getElementById("pc-eps").innerHTML=chips;
-  document.querySelectorAll("[data-ep]").forEach(b=>b.addEventListener("click",()=>{const e=+b.dataset.ep;if(e>S.maxEp)return showToast(`Tuntaskan EP ${S.maxEp} dulu.`);sfxClick();S.ep=e;S.hintTier=0;ctcSel=null;save();renderAll();syncMissions(true);checkIncomingRings();}));
+  document.querySelectorAll("[data-ep]").forEach(b=>b.addEventListener("click",()=>{const e=+b.dataset.ep;if(e>S.maxEp)return showToast(`Tuntaskan EP ${S.maxEp} dulu.`);sfxClick();S.ep=e;S.hintTier=0;ctcSel=null;save();renderAll();showDaySplash(e);syncMissions(true);checkIncomingRings();}));
   document.querySelectorAll(".pc-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===(S.tab==="hp"?"tkp":S.tab)));
 }
 
@@ -1287,25 +1407,25 @@ function renderVerdict(){
   if(S.ep===1){
     const ok=["p1_ac","p1_sig","p1_soyeon"].every(x=>S.linked.includes(x));
     scr.innerHTML=`<div class="scr-h"><h2>Keputusan • Episode 1</h2><p>Satu babak selesai, tapi ini baru permukaan.</p></div>${!ok?`<div class="ver-card"><b>🔒 Belum Siap</b><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Sambungkan 3 pasangan bukti di tab <b>Papan</b> terlebih dahulu.</p></div>`:`<div class="ver-card"><b style="color:var(--amber)">Laporan Awal</b><p style="font-size:12.5px;line-height:1.5;margin:6px 0 10px">Bukti awal mengarah pada pemalsuan kontrak & manipulasi AC. Namun tepat saat berkas hendak dikirim…</p><button type="button" class="btn-main" id="go-ep2">Lanjutkan ke Episode 2 ›</button></div>`}`;
-    const g=document.getElementById("go-ep2"); if(g) g.addEventListener("click",()=>{S.epDone[1]=true;S.maxEp=Math.max(S.maxEp,2);S.ep=2;S.hintTier=0;S.hpW="saya";S.phones.saya.hpApp="pesan";S.phones.saya.chatId="anon";sfxOk();save();openModal(`<h3>⚠️ Pesan Masuk di HP In-ah</h3><p><i style="color:var(--amber)">“Jangan berhenti di satu tanda tangan. Cek siapa yang menghapus data Klien Nova dan foto lorong pukul 22:01.”</i></p><button type="button" class="btn-main" id="m-e2">Buka Episode 2</button>`);document.getElementById("m-e2").addEventListener("click",()=>{closeModal();switchTab(isPC()?"tkp":"hp");checkIncomingRings();if(S.ep===2)notifyCrossMsg("saya","anon","Pesan Baru • HP In-ah","Nomor Tidak Dikenal mengirim pesan terenkripsi.");if(S.ep===3)notifyCrossMsg("saya","han","Pesan Baru • HP In-ah","Inspektur Han mengirim instruksi tenggat.");if(S.ep===4)notifyCrossMsg("saya","doyun","Pesan Baru • HP In-ah","Mantan auditor Doyun mengirim bukti baru.");});});
+    const g=document.getElementById("go-ep2"); if(g) g.addEventListener("click",()=>{S.epDone[1]=true;S.maxEp=Math.max(S.maxEp,2);S.ep=2;S.hintTier=0;S.hpW="saya";S.phones.saya.hpApp="pesan";S.phones.saya.chatId="anon";sfxOk();save();showDaySplash(2);openModal(`<h3>⚠️ Pesan Masuk di HP In-ah</h3><p><i style="color:var(--amber)">“Jangan berhenti di satu tanda tangan. Cek siapa yang menghapus data Klien Nova dan foto lorong pukul 22:01.”</i></p><button type="button" class="btn-main" id="m-e2">Buka Episode 2</button>`);document.getElementById("m-e2").addEventListener("click",()=>{closeModal();switchTab(isPC()?"tkp":"hp");checkIncomingRings();if(S.ep===2)notifyCrossMsg("saya","anon","Pesan Baru • HP In-ah","Nomor Tidak Dikenal mengirim pesan terenkripsi.");if(S.ep===3)notifyCrossMsg("saya","han","Pesan Baru • HP In-ah","Inspektur Han mengirim instruksi tenggat.");if(S.ep===4)notifyCrossMsg("saya","doyun","Pesan Baru • HP In-ah","Mantan auditor Doyun mengirim bukti baru.");});});
     return;
   }
   if(S.ep===2){
     const ok=["p2_vn","p2_nova","p2_lens"].every(x=>S.linked.includes(x));
     scr.innerHTML=`<div class="scr-h"><h2>Keputusan • Episode 2</h2><p>Semua orang berbohong—tapi dengan alasan berbeda.</p></div>${!ok?`<div class="ver-card"><b>🔒 Belum Siap</b><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Tuntaskan 3 pasang bukti EP 2 di tab <b>Papan</b> terlebih dahulu.</p></div>`:`<div class="ver-card"><b style="color:var(--amber)">Pintu Konspirasi Terbuka</b><p style="font-size:12.5px;line-height:1.5;margin:6px 0 10px">Ada tekanan dari atas untuk menutup kasus pukul <b>09:00</b>. Sementara amplop Yuna berisi diagram keuangan asing.</p><button type="button" class="btn-main" id="go-ep3">Buka Episode 3 — Kambing Hitam ›</button></div>`}`;
-    const g=document.getElementById("go-ep3"); if(g) g.addEventListener("click",()=>{S.epDone[2]=true;S.maxEp=Math.max(S.maxEp,3);S.ep=3;S.hintTier=0;S.hpW="saya";S.phones.saya.hpApp="pesan";S.phones.saya.chatId="han";sfxOk();save();switchTab(isPC()?"tkp":"hp");checkIncomingRings();});
+    const g=document.getElementById("go-ep3"); if(g) g.addEventListener("click",()=>{S.epDone[2]=true;S.maxEp=Math.max(S.maxEp,3);S.ep=3;S.hintTier=0;S.hpW="saya";S.phones.saya.hpApp="pesan";S.phones.saya.chatId="han";sfxOk();save();showDaySplash(3);switchTab(isPC()?"tkp":"hp");checkIncomingRings();});
     return;
   }
   if(S.ep===3){
     const ok=["p3_shell","p3_ledger","p3_fallguy"].every(x=>S.linked.includes(x));
     scr.innerHTML=`<div class="scr-h"><h2>Keputusan • Episode 3</h2><p>⚠️ Pelaku utama <b>BELUM</b> ditemukan di sini.</p></div>${!ok?`<div class="ver-card"><b>🔒 Belum Siap</b><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Sambungkan 3 pasang bukti Kambing Hitam di tab <b>Papan</b> terlebih dahulu.</p></div>`:`<div class="ver-card" style="border-color:var(--amber)"><b style="color:var(--amber)">Plot Twist: Kambing Hitam!</b><p style="font-size:12.5px;line-height:1.55;margin:6px 0 10px">Skema perusahaan cangkang <b>Apex Offshore</b> dan <b>Buku Kas Merah</b> sudah berjalan jauh sebelum Park Ji-hoon bergabung. Ia hanya ditekan sebagai kambing hitam! Dan ada pesan baru dari mantan auditor soal <b>kartu akses kloning Gate 4</b>…</p><button type="button" class="btn-main" id="go-ep4">Buka Episode 4 — Kartu Kloning & Kasus Lama ›</button></div>`}`;
-    const g=document.getElementById("go-ep4"); if(g) g.addEventListener("click",()=>{S.epDone[3]=true;S.maxEp=Math.max(S.maxEp,4);S.ep=4;S.hintTier=0;S.hpW="saya";S.phones.saya.hpApp="pesan";S.phones.saya.chatId="doyun";sfxOk();save();openModal(`<h3>⚠️ Whistleblower Menghubungi</h3><p><i style="color:var(--amber)">“Detektif Seo, jangan tangkap Ji-hoon. Periksa kartu kloning Gate 4 dan berkas kasus lamamu dua tahun lalu.”</i></p><button type="button" class="btn-main" id="m-e4">Buka Episode 4</button>`);document.getElementById("m-e4").addEventListener("click",()=>{closeModal();switchTab(isPC()?"tkp":"hp");checkIncomingRings();if(S.ep===2)notifyCrossMsg("saya","anon","Pesan Baru • HP In-ah","Nomor Tidak Dikenal mengirim pesan terenkripsi.");if(S.ep===3)notifyCrossMsg("saya","han","Pesan Baru • HP In-ah","Inspektur Han mengirim instruksi tenggat.");if(S.ep===4)notifyCrossMsg("saya","doyun","Pesan Baru • HP In-ah","Mantan auditor Doyun mengirim bukti baru.");});});
+    const g=document.getElementById("go-ep4"); if(g) g.addEventListener("click",()=>{S.epDone[3]=true;S.maxEp=Math.max(S.maxEp,4);S.ep=4;S.hintTier=0;S.hpW="saya";S.phones.saya.hpApp="pesan";S.phones.saya.chatId="doyun";sfxOk();save();showDaySplash(4);openModal(`<h3>⚠️ Whistleblower Menghubungi</h3><p><i style="color:var(--amber)">“Detektif Seo, jangan tangkap Ji-hoon. Periksa kartu kloning Gate 4 dan berkas kasus lamamu dua tahun lalu.”</i></p><button type="button" class="btn-main" id="m-e4">Buka Episode 4</button>`);document.getElementById("m-e4").addEventListener("click",()=>{closeModal();switchTab(isPC()?"tkp":"hp");checkIncomingRings();if(S.ep===2)notifyCrossMsg("saya","anon","Pesan Baru • HP In-ah","Nomor Tidak Dikenal mengirim pesan terenkripsi.");if(S.ep===3)notifyCrossMsg("saya","han","Pesan Baru • HP In-ah","Inspektur Han mengirim instruksi tenggat.");if(S.ep===4)notifyCrossMsg("saya","doyun","Pesan Baru • HP In-ah","Mantan auditor Doyun mengirim bukti baru.");});});
     return;
   }
   if(S.ep===4){
     const ok=["p4_rfid","p4_oldcase","p4_whistle"].every(x=>S.linked.includes(x));
     scr.innerHTML=`<div class="scr-h"><h2>Keputusan • Episode 4</h2><p>Kasus dua tahun lalu bangkit kembali.</p></div>${!ok?`<div class="ver-card"><b>🔒 Belum Siap</b><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Sambungkan 3 pasang bukti Kasus Lama di tab <b>Papan</b> terlebih dahulu.</p></div>`:`<div class="ver-card"><b style="color:var(--amber)">Semua Benang Merah Menyatu</b><p style="font-size:12.5px;line-height:1.55;margin:6px 0 10px">Kartu kloning RFID, pembungkaman auditor Doyun, dan stabilo kuning <b>V.K.</b> mengarah pada satu mesin konspirasi yang menembus kepolisian.</p><button type="button" class="btn-main" id="go-ep5">Buka Episode 5 — Di Balik Topeng Terakhir ›</button></div>`}`;
-    const g=document.getElementById("go-ep5"); if(g) g.addEventListener("click",()=>{S.epDone[4]=true;S.maxEp=5;S.ep=5;S.hintTier=0;S.phones.korban.hpApp="mail";sfxOk();save();switchTab("tkp");});
+    const g=document.getElementById("go-ep5"); if(g) g.addEventListener("click",()=>{S.epDone[4]=true;S.maxEp=5;S.ep=5;S.hintTier=0;S.phones.korban.hpApp="mail";sfxOk();save();showDaySplash(5);switchTab("tkp");});
     return;
   }
 
@@ -1340,9 +1460,126 @@ function renderAll(){
   syncMissions(false);
 }
 
+
+// === DARK-NOIR AMBIENT BGM & CINEMATIC DAY STING ===
+let bgmMaster = null, bgmStarted = false;
+function startAmbientBgm(){
+  if(muted) return;
+  try{
+    const ctx = ensureCtx();
+    if(bgmStarted && bgmMaster){
+      bgmMaster.gain.cancelScheduledValues(ctx.currentTime);
+      bgmMaster.gain.setTargetAtTime(0.32, ctx.currentTime, 0.6);
+      return;
+    }
+    bgmStarted = true;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.001, ctx.currentTime);
+    master.gain.exponentialRampToValueAtTime(0.32, ctx.currentTime + 2.2);
+    master.connect(ctx.destination);
+    bgmMaster = master;
+
+    // 1. Deep breathing horror-noir drone (A1 + detuned A1 + soft E2)
+    const droneLP = ctx.createBiquadFilter();
+    droneLP.type = "lowpass";
+    droneLP.frequency.value = 185;
+    droneLP.connect(master);
+
+    const droneGain = ctx.createGain();
+    droneGain.gain.value = 0.24;
+    droneGain.connect(droneLP);
+
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.08;
+    lfoGain.gain.value = 0.08;
+    lfo.connect(lfoGain);
+    lfoGain.connect(droneGain.gain);
+    lfo.start();
+
+    [[55,"sawtooth",0.16],[55.45,"triangle",0.26],[82.41,"sine",0.18],[110,"sine",0.08]].forEach(([f,tp,v])=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = tp; o.frequency.value = f; g.gain.value = v;
+      o.connect(g); g.connect(droneGain); o.start();
+    });
+
+    // 2. Soft Seoul midnight rain noise bed
+    const bufLen = ctx.sampleRate * 3;
+    const nBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = nBuf.getChannelData(0);
+    let last = 0;
+    for(let i=0;i<bufLen;i++){
+      const w = Math.random()*2 - 1;
+      last = (last + 0.03*w)/1.03;
+      data[i] = last * 1.9;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = nBuf;
+    noise.loop = true;
+    const rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = "bandpass";
+    rainFilter.frequency.value = 900;
+    rainFilter.Q.value = 0.65;
+    const rainGain = ctx.createGain();
+    rainGain.gain.value = 0.14;
+    noise.connect(rainFilter);
+    rainFilter.connect(rainGain);
+    rainGain.connect(master);
+    noise.start();
+  }catch(e){}
+}
+function stopAmbientBgm(){
+  if(!bgmMaster || !audioCtx) return;
+  try{
+    bgmMaster.gain.cancelScheduledValues(audioCtx.currentTime);
+    bgmMaster.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
+  }catch(e){}
+}
+function sfxDaySting(){
+  if(muted) return;
+  try{
+    const ctx = ensureCtx();
+    const now = ctx.currentTime;
+    // Cinematic sub-bass boom drop
+    const sub = ctx.createOscillator(), sg = ctx.createGain();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(96, now);
+    sub.frequency.exponentialRampToValueAtTime(34, now + 1.35);
+    sg.gain.setValueAtTime(0.001, now);
+    sg.gain.linearRampToValueAtTime(0.28, now + 0.04);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 1.65);
+    sub.connect(sg); sg.connect(ctx.destination);
+    sub.start(now); sub.stop(now + 1.7);
+
+    // Eerie hollow metallic chime (D minor thriller hit)
+    [293.66, 440, 523.25].forEach((f, idx)=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = idx===0?"triangle":"sine";
+      o.frequency.value = f * (idx===2?1.004:1);
+      g.gain.setValueAtTime(0.001, now + idx*0.03);
+      g.gain.linearRampToValueAtTime(0.055/(idx+1), now + 0.07 + idx*0.03);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 2.3);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + idx*0.03); o.stop(now + 2.35);
+    });
+
+    // Two distant clock ticks
+    [0.45, 1.05].forEach((dt)=>{
+      const tk = ctx.createOscillator(), tg = ctx.createGain();
+      tk.type = "square";
+      tk.frequency.setValueAtTime(dt<0.8?1320:1080, now + dt);
+      tg.gain.setValueAtTime(0.001, now + dt);
+      tg.gain.linearRampToValueAtTime(0.032, now + dt + 0.005);
+      tg.gain.exponentialRampToValueAtTime(0.0005, now + dt + 0.055);
+      tk.connect(tg); tg.connect(ctx.destination);
+      tk.start(now + dt); tk.stop(now + dt + 0.06);
+    });
+  }catch(e){}
+}
+
 function toggleSound(){
   muted=!muted;
-  if(muted){stopRingtone();stopVoice();}
+  if(muted){stopRingtone();stopVoice();stopAmbientBgm();}else{startAmbientBgm();}
   document.getElementById("btn-sound").textContent=muted?"Bisu":"Suara";
   document.getElementById("pc-sound").textContent=muted?"🔇 Suara: Bisu":"🔊 Suara: Hidup";
 }
@@ -1593,9 +1830,9 @@ window.addEventListener("resize",()=>{
 document.getElementById("img-intro-bg").src=ASSETS.cover||"";
 let pct=0; const lt=setInterval(()=>{pct+=16;document.getElementById("load-bar").style.width=Math.min(100,pct)+"%";if(pct>=100){clearInterval(lt);const hasSave=(()=>{try{const r=localStorage.getItem(STORE_KEY);if(!r)return false;const p=JSON.parse(r);return !!(p&&p.ep);}catch(e){return false;}})();document.getElementById("load-txt").textContent=hasSave?`Progres tersimpan ditemukan (EP ${S.ep}).`:"Berkas 5 episode siap dibuka.";const bSt=document.getElementById("btn-start"), bNg=document.getElementById("btn-newgame");bSt.disabled=false;if(hasSave){bSt.textContent=`Lanjutkan (EP ${S.ep})`;bSt.dataset.mode="continue";bNg.style.display="block";}else{bSt.textContent="Mulai Investigasi";bSt.dataset.mode="new";bNg.style.display="none";}}},200);
 function showPro(){const p=PROLOG[plIdx];document.getElementById("img-prolog-bg").src=ASSETS[p.i]||ASSETS.cover;document.getElementById("pl-who").textContent=p.w;document.getElementById("pl-text").textContent=p.t;if(p.v)playVoice(p.v,p.t);}
-function enterGameDirect(){document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.remove("show");document.getElementById("app-root").classList.add("show");save();renderAll();syncMissions(false);checkIncomingRings();}document.getElementById("btn-start").addEventListener("click",()=>{ensureCtx();sfxOk();if(document.getElementById("btn-start").dataset.mode==="continue"){enterGameDirect();return;}document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.add("show");plIdx=0;showPro();});document.getElementById("btn-newgame").addEventListener("click",()=>{ensureCtx();sfxClick();openModal(`<h3>Mulai Baru (New Game)?</h3><p style="font-size:12px;color:#b8cfd8;line-height:1.5">Progres tersimpan di <b>EP ${S.ep}</b> akan dihapus dan cerita dimulai ulang dari prolog.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button type="button" class="btn-main" id="btn-confirm-ng" style="margin-top:0">Ya, Mulai Baru</button><button type="button" class="btn-ghost" onclick="document.getElementById('modal-bg').classList.remove('open')">Batal</button></div>`);document.getElementById("btn-confirm-ng").addEventListener("click",()=>{localStorage.removeItem(STORE_KEY);S=defState();ctcSel=null;document.getElementById("modal-bg").classList.remove("open");sfxOk();document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.add("show");plIdx=0;showPro();});});
-document.getElementById("pl-next").addEventListener("click",()=>{sfxClick();if(++plIdx>=PROLOG.length){document.getElementById("screen-prolog").classList.remove("show");switchTab(isPC()?"tkp":(S.tab||"hp"));syncMissions(true);checkIncomingRings();}else showPro();});
-document.getElementById("pl-skip").addEventListener("click",()=>{sfxClick();document.getElementById("screen-prolog").classList.remove("show");switchTab(isPC()?"tkp":(S.tab||"hp"));syncMissions(true);checkIncomingRings();});
+function enterGameDirect(){document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.remove("show");document.getElementById("app-root").classList.add("show");save();renderAll();showDaySplash(S.ep);syncMissions(false);checkIncomingRings();}document.getElementById("btn-start").addEventListener("click",()=>{ensureCtx();startAmbientBgm();sfxOk();if(document.getElementById("btn-start").dataset.mode==="continue"){enterGameDirect();return;}document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.add("show");plIdx=0;showPro();});document.getElementById("btn-newgame").addEventListener("click",()=>{ensureCtx();sfxClick();openModal(`<h3>Mulai Baru (New Game)?</h3><p style="font-size:12px;color:#b8cfd8;line-height:1.5">Progres tersimpan di <b>EP ${S.ep}</b> akan dihapus dan cerita dimulai ulang dari prolog.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button type="button" class="btn-main" id="btn-confirm-ng" style="margin-top:0">Ya, Mulai Baru</button><button type="button" class="btn-ghost" onclick="document.getElementById('modal-bg').classList.remove('open')">Batal</button></div>`);document.getElementById("btn-confirm-ng").addEventListener("click",()=>{localStorage.removeItem(STORE_KEY);S=defState();ctcSel=null;document.getElementById("modal-bg").classList.remove("open");sfxOk();document.getElementById("screen-intro").classList.add("hide");document.getElementById("screen-prolog").classList.add("show");plIdx=0;showPro();});});
+document.getElementById("pl-next").addEventListener("click",()=>{sfxClick();if(++plIdx>=PROLOG.length){document.getElementById("screen-prolog").classList.remove("show");switchTab(isPC()?"tkp":(S.tab||"hp"));showDaySplash(S.ep);syncMissions(true);checkIncomingRings();}else showPro();});
+document.getElementById("pl-skip").addEventListener("click",()=>{sfxClick();document.getElementById("screen-prolog").classList.remove("show");switchTab(isPC()?"tkp":(S.tab||"hp"));showDaySplash(S.ep);syncMissions(true);checkIncomingRings();});
 
 (()=>{const c=document.getElementById("rain-canvas"),ctx=c.getContext("2d");const rs=()=>{c.width=innerWidth;c.height=innerHeight;};rs();addEventListener("resize",rs);const ds=Array.from({length:40},()=>({x:Math.random()*c.width,y:Math.random()*c.height,l:10+Math.random()*16,v:4+Math.random()*4}));const lp=()=>{ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle="rgba(180,220,235,.22)";ctx.lineWidth=1;ds.forEach(d=>{ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-2,d.y+d.l);ctx.stroke();d.y+=d.v;d.x-=.4;if(d.y>c.height){d.y=-20;d.x=Math.random()*c.width;}});requestAnimationFrame(lp);};lp();})();
 if(isPC() && S.tab==="hp") S.tab="tkp";
@@ -1668,6 +1905,23 @@ document.getElementById("screen-"+S.tab).classList.add("active");
     <img id="img-lb-img" alt="" />
   </div>
   <div class="img-lb-tip">Ketuk gambar atau tekan + untuk memperbesar • Geser saat zoom</div>
+</div>
+
+
+<div class="day-splash" id="day-splash" role="status" aria-live="polite">
+  <svg class="day-clock" id="ds-clock" viewBox="0 0 54 54" aria-hidden="true">
+    <circle cx="27" cy="27" r="24" fill="rgba(7,19,24,.75)" stroke="rgba(244,192,120,.55)" stroke-width="1.6"/>
+    <circle cx="27" cy="27" r="21" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1" stroke-dasharray="1 10"/>
+    <line x1="27" y1="27" x2="27" y2="15" stroke="#d8e7ed" stroke-width="2" stroke-linecap="round"/>
+    <line x1="27" y1="27" x2="36" y2="27" stroke="#b3ccd6" stroke-width="1.6" stroke-linecap="round"/>
+    <line class="sec-hand" id="ds-sec" x1="27" y1="31" x2="27" y2="9" stroke="#f4c078" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="27" cy="27" r="2.6" fill="#f4c078"/>
+  </svg>
+  <div class="day-kicker" id="ds-kicker">HARI KE-1</div>
+  <div class="day-date" id="ds-date">20 November 2026</div>
+  <div class="day-line"></div>
+  <div class="day-title" id="ds-title">Malam Hujan di Studio Mapo</div>
+  <div class="day-hint">Ketuk untuk lanjut</div>
 </div>
 
 </body>
