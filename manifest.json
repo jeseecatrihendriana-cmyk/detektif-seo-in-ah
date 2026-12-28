@@ -1,0 +1,25 @@
+{
+  "name": "Detektif Seo In-ah: Berkas Hujan Seoul",
+  "short_name": "Seo In-ah",
+  "description": "Game misteri detektif 5 episode berlatar Seoul.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#091518",
+  "theme_color": "#091518",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
